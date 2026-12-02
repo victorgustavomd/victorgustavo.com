@@ -51,6 +51,64 @@ if (css) {
     checar(!css.includes(proibido), `style.css: sobrou "${proibido}" da prévia`);
   }
   checar(css.includes("prefers-reduced-motion"), "style.css: falta prefers-reduced-motion");
+  const calmo = (css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/) || [])[1] ?? "";
+  checar(calmo.includes(".card"), "style.css: prefers-reduced-motion não desliga .card");
+  checar(css.includes(".card.espera"), "style.css: falta .card.espera (usado pelo revelar.js)");
+}
+
+// Monitor de UTI no topo da página inicial
+const monitor = ler("monitor.js");
+checar(monitor !== null, "monitor.js não existe");
+checar(inicio.includes('<script src="/monitor.js" defer></script>'), "início: não carrega /monitor.js");
+for (const canal of ["ecg", "art", "pleth", "co2"]) {
+  checar(inicio.includes(`<canvas data-canal="${canal}">`), `início: falta o canal ${canal} do monitor`);
+}
+for (const v of ["fc", "pas", "pad", "pam", "spo2", "etco2", "fr"]) {
+  checar(inicio.includes(`data-v="${v}"`), `início: falta o valor ${v} do monitor`);
+}
+checar(inicio.includes('<div class="monitor" aria-hidden="true">'), "início: o monitor é decorativo e deveria ter aria-hidden");
+if (monitor) {
+  checar(monitor.includes("prefers-reduced-motion"), "monitor.js: não respeita prefers-reduced-motion");
+  const ctx = {};
+  vm.createContext(ctx);
+  try {
+    vm.runInContext(monitor, ctx);
+    const { ondaEcg, ondaCapno, criarPaciente, faixaDoCanal } = ctx;
+    checar([ondaEcg, ondaCapno, criarPaciente, faixaDoCanal].every((f) => typeof f === "function"), "monitor.js: falta ondaEcg / ondaCapno / criarPaciente / faixaDoCanal");
+    if (typeof ondaEcg === "function") {
+      let pico = 0;
+      for (let t = 0; t <= 0.7; t += 0.001) if (ondaEcg(t) > ondaEcg(pico)) pico = t;
+      checar(Math.abs(pico - 0.165) < 0.002, `ondaEcg: o pico R deveria estar em 0,165 s, está em ${pico.toFixed(3)} s`);
+    }
+    if (typeof ondaCapno === "function") {
+      checar(ondaCapno(0.8 * 4, 4) === 0, "ondaCapno: deveria ser zero na inspiração");
+      checar(ondaCapno(0.4 * 4, 4) > 0.9, "ondaCapno: deveria estar no platô no meio da expiração");
+    }
+    if (typeof criarPaciente === "function") {
+      const p = criarPaciente(() => 0.5);
+      p.avancar(30);
+      const rr = p.batidas.slice(1).map((b, i) => b - p.batidas[i]);
+      checar(rr.every((x) => x > 60 / 90 && x < 60 / 60), "criarPaciente: intervalos RR fora de 60 a 90 bpm");
+      checar(["ecg", "art", "pleth", "co2"].every((c) => Number.isFinite(p.valor(c, 29))), "criarPaciente: valor não numérico");
+    }
+    if (typeof faixaDoCanal === "function") {
+      for (const c of ["ecg", "art", "pleth", "co2"]) {
+        const [min, max] = faixaDoCanal(c);
+        checar(Number.isFinite(min) && max > min, `faixaDoCanal(${c}): faixa inválida`);
+      }
+    }
+  } catch (e) {
+    falhas.push(`monitor.js quebrou fora do navegador: ${e.message}`);
+  }
+}
+
+// Cards abaixo da dobra sobem quando entram na tela
+const revelar = ler("revelar.js");
+checar(revelar !== null, "revelar.js não existe");
+for (const p of paginas) checar((ler(p) ?? "").includes('<script src="/revelar.js" defer></script>'), `${p}: não carrega /revelar.js`);
+if (revelar) {
+  try { vm.runInContext(revelar, vm.createContext({})); }
+  catch (e) { falhas.push(`revelar.js quebrou fora do navegador: ${e.message}`); }
 }
 
 if (versao) {

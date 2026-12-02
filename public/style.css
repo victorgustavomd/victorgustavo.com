@@ -50,10 +50,25 @@ a { color: inherit; }
 .faixa > .wrap { display: flex; flex-direction: column; gap: 40px; }
 .hero > .wrap { gap: 26px; }
 
-/* Traço de ECG */
-.traco { width: min(100%, 560px); height: auto; display: block; color: var(--accent); }
-.traco path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1400; animation: varre 1.8s ease-out 0.2s both; }
-@keyframes varre { from { stroke-dashoffset: 1400; } to { stroke-dashoffset: 0; } }
+/* Monitor de UTI (curvas desenhadas pelo monitor.js). Cores de canal no padrão
+   dos monitores: ECG verde, PA vermelha, SpO₂ azul-ciano, CO₂ amarela. */
+.monitor { background: var(--bg-deep); border: 1px solid var(--line); border-radius: 16px; padding: 10px 16px 6px; font-family: var(--display); box-shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.7); }
+.monitor-topo { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.canal { display: grid; grid-template-columns: minmax(0, 1fr) 136px; height: 70px; }
+.canal + .canal { border-top: 1px solid rgba(61, 61, 58, 0.55); }
+.canal.ecg { color: var(--accent); }
+.canal.art { color: #F0776C; }
+.canal.pleth { color: #6CC6EE; }
+.canal.co2 { color: #E8C468; }
+.canal-onda { position: relative; min-width: 0; }
+.canal-onda canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.canal-rot { position: absolute; top: 4px; left: 0; z-index: 1; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; opacity: 0.8; }
+.valor { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 2px; padding-left: 12px; border-left: 1px solid var(--line); line-height: 1; white-space: nowrap; }
+.valor-rot { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; opacity: 0.8; }
+.valor-num { font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.valor-num.pa { font-size: 1.6rem; }
+.valor-sub { font-size: 0.75rem; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.coracao { display: inline-block; opacity: 0.3; }
 .local { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--dim); font-size: 0.95rem; }
 .local span { display: inline-flex; align-items: center; gap: 8px; }
 .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
@@ -66,6 +81,7 @@ a { color: inherit; }
 .grade .card:nth-child(2) { animation-delay: 90ms; }
 .grade .card:nth-child(3) { animation-delay: 180ms; }
 @keyframes sobe { from { opacity: 0; transform: translateY(18px); } }
+.card.espera { animation: none; opacity: 0; } /* revelar.js: abaixo da dobra, esperando entrar na tela */
 .card-tag { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 .card-titulo { font-family: var(--display); font-weight: 600; font-size: 1.6rem; line-height: 1.15; margin: 0; }
 .card-mini { font-family: var(--display); font-size: 1.25rem; font-weight: 600; margin: 0; }
@@ -111,6 +127,12 @@ a { color: inherit; }
   .nav { gap: 16px; font-size: 0.9rem; }
   .passo { grid-template-columns: 40px 1fr; gap: 14px; }
   .card { padding: 24px; }
+  .monitor { padding: 8px 12px 4px; }
+  .canal { grid-template-columns: minmax(0, 1fr) 100px; height: 62px; }
+  .valor { padding-left: 10px; }
+  .valor-num { font-size: 1.55rem; }
+  .valor-num.pa { font-size: 1.2rem; }
+  .valor-sub { font-size: 0.68rem; }
   .baixar { width: 100%; justify-content: center; }
 }
 @media (max-width: 400px) {
@@ -121,6 +143,7 @@ a { color: inherit; }
 }
 .marca, .nav a { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
-  .traco path, .card { animation: none; }
+  .card { animation: none; }
+  .coracao { opacity: 1; } /* o monitor.js desenha as curvas paradas e não pisca nada */
   .baixar, .seta { transition: none; }
 }
